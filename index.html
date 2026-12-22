@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>لوحة متابعة تذاكر الدعم الفني | IT Helpdesk</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="css/custom.css" />
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen">
+  <!-- الشريط العلوي -->
+  <header class="border-b border-slate-800 bg-slate-900/80 sticky top-0 z-20">
+    <div class="max-w-7xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <h1 class="text-xl font-bold text-white">لوحة متابعة تذاكر الدعم الفني</h1>
+        <p class="text-xs text-slate-400">IT Helpdesk &amp; Incident Tracker — حفظ محلي عبر localStorage</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="resetDemoBtn" type="button"
+          class="px-3 py-2 text-xs rounded-lg border border-slate-700 text-slate-300 hover:bg-slate-800 transition">
+          إعادة البيانات الافتراضية
+        </button>
+        <button id="openModalBtn" type="button"
+          class="px-4 py-2 text-sm font-medium rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 transition">
+          + تذكرة جديدة
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+    <!-- بطاقات الإحصائيات -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <p class="text-xs text-slate-400">إجمالي التذاكر</p>
+        <p id="statTotal" class="text-2xl font-bold text-white mt-1">0</p>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <p class="text-xs text-slate-400">مفتوحة</p>
+        <p id="statOpen" class="text-2xl font-bold text-amber-400 mt-1">0</p>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <p class="text-xs text-slate-400">قيد المعالجة</p>
+        <p id="statProgress" class="text-2xl font-bold text-sky-400 mt-1">0</p>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <p class="text-xs text-slate-400">محلولة</p>
+        <p id="statResolved" class="text-2xl font-bold text-emerald-400 mt-1">0</p>
+      </div>
+    </section>
+
+    <!-- البحث والفلترة -->
+    <section class="bg-slate-900 border border-slate-800 rounded-xl p-4 grid grid-cols-1 md:grid-cols-4 gap-3">
+      <input id="searchInput" type="text" placeholder="ابحث برقم التذكرة، العنوان، أو الموظف..."
+        class="md:col-span-2 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-500" />
+      <select id="statusFilter"
+        class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500">
+        <option value="all">كل الحالات</option>
+        <option value="مفتوحة">مفتوحة</option>
+        <option value="قيد المعالجة">قيد المعالجة</option>
+        <option value="محلولة">محلولة</option>
+      </select>
+      <select id="priorityFilter"
+        class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500">
+        <option value="all">كل الأولويات</option>
+        <option value="عاجلة">عاجلة</option>
+        <option value="عالية">عالية</option>
+        <option value="متوسطة">متوسطة</option>
+        <option value="منخفضة">منخفضة</option>
+      </select>
+    </section>
+
+    <!-- جدول التذاكر -->
+    <section class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-right text-sm">
+          <thead class="bg-slate-950/70 text-slate-400 border-b border-slate-800">
+            <tr>
+              <th class="py-3 px-4">الرقم</th>
+              <th class="py-3 px-4">العنوان</th>
+              <th class="py-3 px-4">القسم</th>
+              <th class="py-3 px-4">مقدم الطلب</th>
+              <th class="py-3 px-4">الأولوية</th>
+              <th class="py-3 px-4">الحالة</th>
+              <th class="py-3 px-4">التاريخ</th>
+              <th class="py-3 px-4">إجراء</th>
+            </tr>
+          </thead>
+          <tbody id="ticketsTableBody" class="divide-y divide-slate-800/80"></tbody>
+        </table>
+      </div>
+      <div id="emptyState" class="hidden p-8 text-center text-slate-400 text-sm">
+        لا توجد تذاكر مطابقة لمعايير البحث الحالية.
+      </div>
+    </section>
+  </main>
+
+  <!-- نافذة إضافة تذكرة جديدة -->
+  <div id="ticketModal" class="hidden fixed inset-0 z-30 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-lg p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-bold text-white">إنشاء تذكرة دعم فني جديدة</h2>
+          <p class="text-xs text-slate-400 mt-0.5">ستُسجّل تلقائياً باسم الحساب الحالي (المستخدم الحالي)</p>
+        </div>
+        <button id="closeModalBtn" type="button" class="text-slate-400 hover:text-white text-xl">&times;</button>
+      </div>
+
+      <form id="ticketForm" class="space-y-3">
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">عنوان المشكلة (اختر أو اكتب)</label>
+          <input id="titleInput" list="quickTitles" type="text" required placeholder="مثال: انقطاع الاتصال بالشبكة..."
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+          <datalist id="quickTitles">
+            <option value="انقطاع الاتصال بالشبكة / الإنترنت"></option>
+            <option value="إعادة تعيين كلمة المرور"></option>
+            <option value="مشكلة في الطابعة / الماسح الضوئي"></option>
+            <option value="بطء في أداء الجهاز أو النظام"></option>
+            <option value="طلب صلاحية وصول لنظام أو مجلد"></option>
+            <option value="عطل في البريد الإلكتروني"></option>
+          </datalist>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">القسم</label>
+            <select id="departmentInput"
+              class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+              <option value="الشبكات">الشبكات</option>
+              <option value="الحسابات والصلاحيات">الحسابات والصلاحيات</option>
+              <option value="الأجهزة والطابعات">الأجهزة والطابعات</option>
+              <option value="الدعم المكتبي">الدعم المكتبي</option>
+              <option value="الأنظمة والبريد">الأنظمة والبريد</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">الأولوية</label>
+            <select id="priorityInput"
+              class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+              <option value="عاجلة">عاجلة</option>
+              <option value="عالية">عالية</option>
+              <option value="متوسطة" selected>متوسطة</option>
+              <option value="منخفضة">منخفضة</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">وصف المشكلة</label>
+          <textarea id="descriptionInput" rows="3" required placeholder="اكتب تفاصيل المشكلة أو الأثر..."
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white"></textarea>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="cancelModalBtn" type="button"
+            class="px-4 py-2 text-sm rounded-lg border border-slate-700 text-slate-300 hover:bg-slate-800">
+            إلغاء
+          </button>
+          <button type="submit"
+            class="px-4 py-2 text-sm font-medium rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950">
+            حفظ التذكرة
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/index.js"></script>
+</body>
+</html>
