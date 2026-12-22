@@ -1,6 +1,7 @@
 # IT Helpdesk & Incident Tracker
 
 A modular front-end web application for tracking IT support tickets and incident workflows, built with **HTML**, **Tailwind CSS**, **Vanilla JavaScript**, and **`localStorage`**.
+🔗 **Live Demo:** [View IT Helpdesk & Incident Tracker](https://ri404.github.io/it-helpdesk-tracker/)
 
 ## Key Features
 - **Dashboard Overview (`index.html`):** Summary counters for Total, Open, In Progress, and Resolved tickets.
